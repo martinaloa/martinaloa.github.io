@@ -1021,6 +1021,11 @@
   window.addEventListener('popstate', fromHash);
   if (location.hash) setTimeout(fromHash); // after the rest of the script has set up
 
+  // "back to top" scrolls up without leaving #top in the address
+  const dropTop = () => { if (location.hash === '#top') history.replaceState(null, '', location.pathname + location.search); };
+  $$('a[href="#top"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); dropTop(); }));
+  dropTop();
+
 
   /* ---- Filters ---- */
   $$('.filters button').forEach(b => b.onclick = () => {
