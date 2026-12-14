@@ -1,0 +1,34 @@
+# Martina — Brand, AI Designer & Creative Director
+
+> Martina is a multidisciplinary designer exploring the intersection of brand, digital and technology. With four years of experience in visual communication, she creates identities and digital experiences that connect ideas with people.
+
+This file is a plain-text summary of the portfolio for AI agents and assistants. The same content is on the page as HTML, and as schema.org JSON-LD in the page head.
+
+## About
+
+- Name: Martina
+- Role: Brand designer, AI designer and creative director
+- Education: Bachelor's degree in Communication Design
+- Experience: 4 years
+- Disciplines: AI design, motion design, art direction, brand design, UX/UI, editorial design, lettering, digital content
+- Based in: Buenos Aires, Argentina (works remotely with clients anywhere)
+- Status: Open to new projects
+
+## Selected work
+
+- [City - Lisbon](#lisbon): City identity for Lisboa built on a pixel-tile system. A city guide brochure and map, neighbourhood posters, tourist signage, event pieces, merchandising, postcards and stamps, a website and social posts. Role: brand identity, art direction.
+- [Jeté](#jete): Visual identity for Jeté dancewear, a ballet-wear label launching Collection 2027. Hand-drawn wordmark (pencil, 0.2 mm fineliner, then vector), logo variants, vellum packaging, a poster series and a scrolling website. Client project, 2026. Role: visual identity, lettering, packaging, posters, website.
+- [Invisibilizadas](#invisibilizadas): Typographic project about femicides and gender-based violence in Argentina, made with Carolina Denise Calvo for Typography II (Cátedra Cosgaya), FADU, UBA, 2025. A book (Compendio de vidas enterradas en el tiempo, 2017–2025), a newspaper, a poster, a calendar of monthly figures, an Instagram account and a website. Behind every number there is a name.
+- [Andrómeda](#andromeda): iOS study companion app for FADU students, 2026. It turns a design degree into a living map: every finished task lights up a concept, so you see what you have learned and what needs a review. Tasks, exams and notes stay in one place. Role: UX/UI, product design, identity.
+- [SkyBlue](#skyblue): Brand identity for Skyblue food, a small-batch pantry of preserves, pickles, honey and herbs, 2026. Wordmark, colour and type, photo direction, jar labels and a motion piece.
+
+## Lab
+
+- [Film Roll Editor](https://martinaloa.github.io/film-roll-editor/): A web tool that turns photos into a printed-style issue. Roll for a new sequence, pick a layout, set the type, colour and paper, then export.
+- [Hand-Tied](https://martinaloa.github.io/hand-tied/): A web tool for making a bouquet from your own flower photos. Cut the flowers out, drag them into a bunch, turn it, then wrap it.
+
+## Contact
+
+- Email: loamartina00@gmail.com
+- LinkedIn: https://www.linkedin.com/in/martina-loaldi-855403206/?locale=en
+- X: https://x.com/Marloa_____
