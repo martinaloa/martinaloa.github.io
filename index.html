@@ -123,6 +123,9 @@
   .feat:hover .meta .go { transform: translateX(4px); }
   .feat .title { display: block; white-space: nowrap; font-weight: var(--w); letter-spacing: -.05em; line-height: .9; padding: .04em 0 .06em; transition: font-weight .6s cubic-bezier(.2,.8,.2,1), color .3s; }
   .feat:hover .title { font-weight: var(--w2, 900); }
+  .feat.sm { padding-top: 12px; }
+  .p-visit { display: inline-block; margin: 6px 0 34px; font: 600 11px var(--sans); letter-spacing: .05em; text-transform: uppercase; padding: 12px 18px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--fg); transition: .25s; }
+  .p-visit:hover { background: var(--fg); color: var(--bg); }
   .more-grid { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin-top: 0; }
   .more-grid .row { padding: 26px 0 30px; border-bottom: 1px solid var(--line); text-align: center; position: relative; }
   .more-grid .title { font-size: clamp(26px, 4vw, 66px); letter-spacing: -.04em; line-height: 1; font-weight: var(--w); transition: font-weight .5s; }
@@ -482,6 +485,10 @@
       <li class="row feat" data-project="skyblue" data-num="07" data-img="assets/skyblue/thumb.jpg" data-tags="identity" style="--w:300;--w2:800">
         <div class="meta"><span>07 · Brand identity · Packaging · Motion</span><span class="go">View ↗</span></div>
         <span class="title">SkyBlue</span>
+      </li>
+      <li class="row feat sm" data-project="senti" data-num="06" data-img="assets/senti/thumb.jpg" data-tags="identity" style="--w:300;--w2:800">
+        <div class="meta"><span>06 · E-commerce · Brand system · Logo</span><span class="go">View ↗</span></div>
+        <span class="title">SENTÍ</span>
       </li>
     </ul>
   </section>
@@ -855,6 +862,39 @@
     <div class="p-next"><span>back</span><button data-close>All work ↩</button></div>
   </article>
 
+  <!-- Project: SENTÍ -->
+  <article class="project tone-paper" id="p-senti" style="--accent:#7590C9" aria-hidden="true" aria-label="SENTÍ project">
+    <div class="p-top"><button data-close>← all work</button><span>06 · E-commerce · Brand system · Logo</span></div>
+    <h1 class="p-title">SENTÍ</h1>
+    <p class="p-lede">The whole visual system for an e-commerce skincare brand. <b>The store sells many different kinds of products,</b> so the challenge was a logo that is easy to recognise and a brand that stays clear and simple.</p>
+    <dl class="p-meta">
+      <div><dt>Type</dt><dd>E-commerce brand</dd></div>
+      <div><dt>Market</dt><dd>Korean skincare, Argentina</dd></div>
+      <div><dt>Role</dt><dd>Logo, visual system, packaging, social</dd></div>
+      <div><dt>Live</dt><dd><a href="https://senti.ar/" target="_blank" rel="noopener">senti.ar ↗</a></dd></div>
+    </dl>
+    <a class="p-visit" href="https://senti.ar/" target="_blank" rel="noopener">Visit the store ↗</a>
+
+    <div class="boards gap">
+      <figure class="p-media"><img src="assets/senti/board-01.webp" width="2000" height="1414" alt="Cover: the Sentí skincare logo over a soft cream texture" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-02.webp" width="2000" height="1414" alt="Concept one, Conection: skin, nature and ritual, with two overlapping circles" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-03.webp" width="2000" height="1414" alt="Concept two, Freshness: a leaf-shaped line over a dropper and a drop on skin" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-04.webp" width="2000" height="1414" alt="Concept three, Ilumination: a sunrise arc over a glowing face" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-05.webp" width="2000" height="1321" alt="The three concepts together in Spanish: conexión, frescura and iluminación" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-06.webp" width="2000" height="1165" alt="Logo construction: horizontal, alternative and isotype versions on a grid" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-07.webp" width="2000" height="1414" alt="Colour palette: blue #7590c9, brown #946c55 and grey #d6d6d6" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-08.webp" width="2000" height="1414" alt="Shipping boxes and a business card with the Sentí logo" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-09.webp" width="2000" height="1414" alt="Open box with blue tissue paper, a printed card and a sticker with the isotype" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-10.webp" width="2000" height="1414" alt="Logo in white over a face, with beige and brown cards" loading="lazy" /></figure>
+      <figure class="p-media"><img src="assets/senti/board-11.webp" width="2000" height="1414" alt="Three social posts: skincare moments, cream texture and the wordmark" loading="lazy" /></figure>
+    </div>
+
+    <p class="p-close">Skin, nature <em class="accent">and ritual.</em></p>
+    <p class="p-sign">Sentí skincare · Brand system</p>
+
+    <div class="p-next"><span>back</span><button data-close>All work ↩</button></div>
+  </article>
+
 <img class="hand" id="hand" src="assets/cursor-hand.png" alt="" aria-hidden="true" />
 <div class="toast" id="toast"></div>
 <div class="preview" id="preview"><div class="art" id="art"></div><span class="label" id="plabel"></span></div>
@@ -1165,7 +1205,8 @@
     $$('.feat .title').forEach(t => {
       t.style.fontSize = '100px';
       const w = t.scrollWidth, room = t.parentElement.clientWidth;
-      if (w) t.style.fontSize = Math.min(room / w * 100 * 0.985, window.innerHeight * 0.42) + 'px';
+      const k = t.closest('.sm') ? .42 : 1;
+      if (w) t.style.fontSize = Math.min(room / w * 100 * 0.985 * k, window.innerHeight * 0.42) + 'px';
     });
   }
   fitTitles(); document.fonts.ready.then(fitTitles); window.addEventListener('resize', fitTitles);
