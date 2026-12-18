@@ -144,6 +144,30 @@ function pop(){
   }catch(e){}
 }
 let tt=null;
+/* ── your profile: photo, avatar color, name, what you study ── */
+const AV_COLORS=[['#E6DDFB','#5B47A8','lavender'],['#B8A2F2','#171519','lilac'],['#F9DCE7','#A8476E','blush'],['#F4B8CF','#171519','pink'],['#FBEFC2','#7A5C0E','butter'],['#DDEBD8','#3F6B37','sage'],['#D7E9F1','#2F6680','sky'],['#171519','#FAF7F2','ink']];
+const avColor=()=>AV_COLORS.find(c=>c[0]===D.avatarColor)||AV_COLORS[0];
+const initialOf=()=>(D.userName||'?').trim().charAt(0).toUpperCase()||'?';
+function avatarHTML(size,fs,extra=''){
+  const [bg,fg]=avColor();
+  return D.avatar?`<span class="av" style="width:${size}px;height:${size}px;border-radius:999px;display:block;flex:0 0 auto;background-color:${bg};background-image:url('${D.avatar}');background-size:cover;background-position:center;${extra}"></span>`
+    :`<span class="av" style="width:${size}px;height:${size}px;border-radius:999px;display:flex;flex:0 0 auto;align-items:center;justify-content:center;background:${bg};color:${fg};font-weight:800;font-size:${fs}px;${extra}"><span class="av-ini">${h(initialOf())}</span></span>`;
+}
+function setPhoto(file){
+  if(!file||!/^image\//.test(file.type||'image/')) return;
+  const fr=new FileReader();
+  fr.onload=()=>{ const img=new Image();
+    img.onload=()=>{ try{ const S=256, c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d');
+        const m=Math.min(img.naturalWidth,img.naturalHeight); x.drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,S,S);
+        D.avatar=c.toDataURL('image/jpeg',.85); persist(); toast('Photo updated.'); render(); }catch(e){ toast('That photo couldn’t be used.'); render(); } };
+    img.onerror=()=>{ toast('That photo couldn’t be used.'); render(); };
+    img.src=fr.result; };
+  fr.readAsDataURL(file);
+}
+function closeProfile(){
+  U.profileOpen=false; U.confirmReset=false;
+  const n=(D.userName||'').trim(); D.userName=n||U.prevName||D.userName; D.studies=(D.studies||'').trim(); persist();
+}
 function toast(text,undo){ U.toast={text,key:Date.now()}; U.undo=undo||null; clearTimeout(tt); tt=setTimeout(()=>{U.toast=null;U.undo=null;render();},undo?4200:2600); }
 
 /* ── actions ── */
@@ -230,7 +254,7 @@ function finishOnboarding(){
   toast(added||D.subjects.length?`Welcome, ${name}. Your term is ready.`:`Welcome, ${name}. Add your first course with +.`);
 }
 function clearAll(){
-  const name=D.userName; D={...fresh(),userName:name,onbDone:false};
+  const name=D.userName; D={...fresh(),userName:name,avatar:D.avatar||null,avatarColor:D.avatarColor||null,studies:D.studies||'',onbDone:false};
   Object.assign(U,{screen:'inicio',selDay:0,matFilter:'todas',profileOpen:false,confirmReset:false,subjectId:null,conceptId:null,
     onbStep:3,nameDraft:name||'',onbCourses:[],courseDraft:''});
   anim.add('onb'); persist(); toast('Everything cleared.');
@@ -316,7 +340,7 @@ function vHome(){
         <img src="brand/icon-192.png" alt="" width="32" height="32" style="width:32px;height:32px;display:block;border-radius:8px;filter:drop-shadow(0 2px 6px rgba(120,90,200,.25))">
         <img src="brand/wordmark-ink.svg" alt="andrómeda" width="110" height="19" style="width:110px;height:auto;display:block">
       </div>
-      <button type="button" class="b" data-a="profile" aria-label="Profile and settings" style="width:42px;height:42px;border-radius:999px;background:var(--llilac);display:flex;align-items:center;justify-content:center;font-weight:700;color:#5B47A8;font-size:16px">${h((D.userName||'?').trim().charAt(0).toUpperCase())}</button>
+      <button type="button" class="b press" data-a="profile" aria-label="Your profile and settings" style="width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center">${avatarHTML(42,16)}</button>
     </div>
     <div style="margin-top:18px">
       <div class="disp" style="font-size:calc(36px * .94);line-height:1.08">Hi, ${h(D.userName||'there')}</div>
@@ -661,9 +685,27 @@ function vProfile(){
   <div role="dialog" aria-label="Profile and settings" class="no-sb sheet ${a?'anim-sheet':''}" style="z-index:411;background:var(--wwhite);max-height:90%;padding:14px 20px calc(30px + var(--sb));box-shadow:0 -14px 44px rgba(23,21,25,.2)">
     <div style="display:flex;justify-content:center;margin-bottom:10px"><div class="handle"></div></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 16px">
-      <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:999px;background:var(--llilac);display:flex;align-items:center;justify-content:center;font-weight:800;color:#5B47A8;font-size:19px">${h((D.userName||'?').charAt(0).toUpperCase())}</div>
-      <div><div class="disp" style="font-size:calc(25px * .94)">${h(D.userName||'You')}</div><div style="font-size:13px;color:var(--gray)">${D.subjects.length} courses · ${D.tasks.filter(t=>!t.done).length} open tasks</div></div></div>
-      <button type="button" class="b x44" data-a="closeProfile" aria-label="Close" style="margin-right:-8px">${XICON()}</button>
+      <div style="display:flex;align-items:center;gap:14px;min-width:0">
+        <button type="button" class="b press" data-a="pickPhoto" aria-label="${D.avatar?'Change your photo':'Add a photo'}" style="position:relative;flex:0 0 auto;width:72px;height:72px;border-radius:999px">${avatarHTML(72,28)}
+          <span aria-hidden="true" style="position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:999px;background:var(--wblack);border:2.5px solid var(--wwhite);display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" stroke="#FAF7F2" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="#FAF7F2" stroke-width="2"/></svg></span></button>
+        <div style="min-width:0"><div id="pHeadName" class="disp" style="font-size:calc(25px * .94);overflow-wrap:anywhere">${h(D.userName||'You')}</div>
+          <div id="pHeadStudy" style="font-size:13.5px;color:var(--wblack);font-weight:600;margin-top:2px;${D.studies?'':'display:none'}">${h(D.studies||'')}</div>
+          <div style="font-size:13px;color:var(--gray);margin-top:2px">${D.subjects.length} ${D.subjects.length===1?'course':'courses'} · ${D.tasks.filter(t=>!t.done).length} open ${D.tasks.filter(t=>!t.done).length===1?'task':'tasks'}</div></div></div>
+      <button type="button" class="b x44" data-a="closeProfile" aria-label="Close" style="margin-right:-8px;align-self:flex-start">${XICON()}</button>
+    </div>
+    <input type="file" id="pPhoto" accept="image/*" hidden>
+    <div style="background:#fff;border-radius:22px;padding:18px 16px;margin-bottom:12px">
+      <div style="font-size:16px;font-weight:800">Your profile</div>
+      <label style="display:block;margin-top:14px"><div class="lbl" style="margin:0 2px 8px">Name</div>
+        <div class="field" style="background:var(--wwhite)"><input id="pName" data-in="pName" value="${h(D.userName||'')}" autocomplete="given-name" enterkeyhint="done" placeholder="Your name"></div></label>
+      <label style="display:block;margin-top:14px"><div class="lbl" style="margin:0 2px 8px">What you study</div>
+        <div class="field" style="background:var(--wwhite)"><input id="pStudy" data-in="pStudy" value="${h(D.studies||'')}" autocomplete="off" enterkeyhint="done" placeholder="e.g. Graphic Design, FADU"></div></label>
+      <div class="lbl" style="margin:16px 2px 10px">Avatar color${D.avatar?' (shows when there’s no photo)':''}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;padding:2px">${AV_COLORS.map(([bg,fg,n])=>{const on=avColor()[0]===bg;return `<button type="button" class="b" data-a="avColor" data-c="${bg}" aria-label="Avatar color: ${n}" aria-pressed="${on}" style="width:44px;height:44px;border-radius:999px;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;transform:scale(${on?1.1:1});transition:transform .18s;border:${on?'3px solid rgba(23,21,25,.85)':'1px solid var(--border)'}">${h(initialOf())}</button>`;}).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button type="button" class="b" data-a="pickPhoto" style="flex:1;height:44px;border-radius:14px;background:var(--wblack);color:var(--wwhite);text-align:center;font-size:14.5px;font-weight:800">${D.avatar?'Change photo':'Add a photo'}</button>
+        ${D.avatar?`<button type="button" class="b" data-a="rmPhoto" style="flex:1;height:44px;border-radius:14px;background:var(--wwhite);border:1px solid var(--border);text-align:center;font-size:14.5px;font-weight:700">Remove photo</button>`:''}
+      </div>
     </div>
     <div style="background:var(--wblack);color:var(--wwhite);border-radius:22px;padding:18px;margin-bottom:12px">
       <div style="display:flex;align-items:center;gap:12px"><img src="brand/icon-192.png" alt="" width="40" height="40" style="border-radius:10px"><div style="font-size:16px;font-weight:800">Put Andrómeda on your home screen</div></div>
@@ -797,6 +839,10 @@ function soft(){
     if(hint) hint.textContent=ok?'':saveHint();
     if(det){ const dc=U.form.subjectId?conceptFor(U.form.subjectId):null; det.style.display=(dc&&U.form.title.trim().length>3)?'flex':'none'; }
   }
+  if(U.profileOpen){ const hn=document.getElementById('pHeadName'), hs=document.getElementById('pHeadStudy');
+    if(hn) hn.textContent=(D.userName||'').trim()||'You';
+    if(hs){ hs.textContent=(D.studies||'').trim(); hs.style.display=(D.studies||'').trim()?'':'none'; }
+    document.querySelectorAll('.av-ini,[data-a="avColor"]').forEach(x=>x.textContent=initialOf()); }
   const cs=document.getElementById('capSend'); if(cs) cs.style.opacity=U.capText.trim()?1:.5;
   if(!D.onbDone&&U.onbStep===3){ const nameOk=U.nameDraft.trim().length>0;
     const f=document.getElementById('onbFinish'), hn=document.getElementById('onbHint');
@@ -807,7 +853,7 @@ function soft(){
 app.addEventListener('input',e=>{
   const k=e.target.dataset&&e.target.dataset.in; if(!k) return;
   const v=e.target.value;
-  if(k==='capText') U.capText=v; else if(k==='nameDraft') U.nameDraft=v; else if(k==='courseDraft') U.courseDraft=v; else if(U.form) U.form[k]=v;
+  if(k==='capText') U.capText=v; else if(k==='nameDraft') U.nameDraft=v; else if(k==='courseDraft') U.courseDraft=v; else if(k==='pName'){ D.userName=v; persist(); } else if(k==='pStudy'){ D.studies=v; persist(); } else if(U.form) U.form[k]=v;
   soft();
 });
 app.addEventListener('submit',e=>{
@@ -818,10 +864,14 @@ app.addEventListener('submit',e=>{
     if(ae&&ae.id==='onbCourse'){ if(U.courseDraft.trim()){ onbAddCourse(); render(); } else ae.blur(); }
     else if(U.nameDraft.trim()){ finishOnboarding(); render(); } else ae&&ae.blur(); }
 });
+app.addEventListener('change',e=>{
+  if(e.target.id==='pPhoto'){ const f=e.target.files&&e.target.files[0]; if(f) setPhoto(f); e.target.value=''; }
+});
 app.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='fTopic'){ e.preventDefault(); addTopic(); render(); return; }
+  if(e.key==='Enter'&&(e.target.id==='pName'||e.target.id==='pStudy')){ e.preventDefault(); e.target.blur(); return; }
   if(e.key==='Enter'&&e.target.id==='onbCourse'){ e.preventDefault(); if(U.courseDraft.trim()){ onbAddCourse(); render(); } return; }
-  if(e.key==='Escape'){ if(U.sheetOpen)U.sheetOpen=false; else if(U.conceptId)U.conceptId=null; else if(U.subjectId)U.subjectId=null; else if(U.captureOpen)U.captureOpen=false; else if(U.createOpen)U.createOpen=false; else if(U.profileOpen)U.profileOpen=false; else return; render(); }
+  if(e.key==='Escape'){ if(U.sheetOpen)U.sheetOpen=false; else if(U.conceptId)U.conceptId=null; else if(U.subjectId)U.subjectId=null; else if(U.captureOpen)U.captureOpen=false; else if(U.createOpen)U.createOpen=false; else if(U.profileOpen)closeProfile(); else return; render(); }
 });
 
 const ACT={
@@ -860,8 +910,11 @@ const ACT={
   delExam:el=>deleteExam(el.dataset.id),
   delSubject:el=>deleteSubject(el.dataset.id),
   undo:()=>{ const f=U.undo; U.undo=null; U.toast=null; clearTimeout(tt); f&&f(); },
-  profile:()=>{U.profileOpen=true; U.confirmReset=false; anim.add('profile');},
-  closeProfile:()=>{U.profileOpen=false;},
+  profile:()=>{U.profileOpen=true; U.confirmReset=false; U.prevName=D.userName; anim.add('profile');},
+  closeProfile:()=>closeProfile(),
+  pickPhoto:()=>{ const i=document.getElementById('pPhoto'); if(i) i.click(); return false; },
+  rmPhoto:()=>{ D.avatar=null; persist(); toast('Photo removed.'); },
+  avColor:el=>{ D.avatarColor=el.dataset.c; persist(); },
   replay:()=>{U.profileOpen=false; D.onbDone=false; U.onbStep=0; U.nameDraft=D.userName; U.onbCourses=[]; U.courseDraft=''; anim.add('onb');},
   resetAsk:()=>{U.confirmReset=true;},
   resetNo:()=>{U.confirmReset=false;},
