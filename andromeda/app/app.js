@@ -30,57 +30,35 @@ const BUBBLE=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-h
 const SPARK=`<svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c2.4 13 10 20.6 24 24-14 3.4-21.6 11-24 24-2.4-13-10-20.6-24-24 14-3.4 21.6-11 24-24z" fill="var(--wblack)"/></svg>`;
 const TRASH=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-/* ── seed (from the design) ── */
-const SEED_SUBJECTS=[
-  {id:'dis',name:'Design 3',short:'D3',color:'#B8A2F2',mastery:.62},
-  {id:'tip',name:'Typography 2',short:'T2',color:'#F4B8CF',mastery:.55},
-  {id:'mor',name:'Morphology',short:'Mf',color:'#F4D76C',mastery:.70},
-  {id:'his',name:'History',short:'H',color:'#BFD8B8',mastery:.48},
-  {id:'tec',name:'Technology',short:'Tc',color:'#A9CFE0',mastery:.66},
-];
-function seed(){
-  const T=(id,title,subjectId,d,prio,kind,done)=>({id,title,subjectId,date:dateAt(d),prio,kind,done});
-  return {
-    subjects:SEED_SUBJECTS.map(s=>({...s})),
-    tasks:[
-      T('t1','Visual system sketches','dis',0,'alta','Deadline',false),
-      T('t2','Read up on modular grids','tip',0,'media','Reading',false),
-      T('t3','Bauhaus summary','his',0,'media','Summary',true),
-      T('t4','Hand in the volumetric model','mor',1,'alta','Deadline',false),
-      T('t5','Semantic HTML review','tec',1,'baja','Study',true),
-      T('t6','Iterate on the logotype','dis',2,'media','Practice',false),
-      T('t7','Type specimen sheet','tip',3,'baja','Study',false),
-      T('t8','Watch the 20th-century documentary','his',4,'baja','Material',false),
-      T('t9','Fix the palette for Project 2','tip',-1,'alta','Deadline',false),
-      T('t10','Hand in the CSS exercise','tec',0,'media','Deadline',true),
-    ],
-    exams:[
-      {id:'e1',subjectId:'tec',title:'Front-end midterm',date:dateAt(2),studied:.4,topics:[]},
-      {id:'e2',subjectId:'mor',title:'Morphology oral exam',date:dateAt(9),studied:.15,topics:[]},
-    ],
-    concepts:[
-      {id:'c1',label:'Grids',subjectId:'tip',mastery:.8,related:['Rhythm','Hierarchy','Module']},
-      {id:'c2',label:'Color',subjectId:'dis',mastery:.7,related:['Contrast','Composition']},
-      {id:'c3',label:'Bauhaus',subjectId:'his',mastery:.6,related:['Modernism','Color']},
-      {id:'c4',label:'Volume',subjectId:'mor',mastery:.55,related:['Plane','Module']},
-      {id:'c5',label:'HTML',subjectId:'tec',mastery:.5,related:['Semantics','CSS']},
-      {id:'c6',label:'Composition',subjectId:'dis',mastery:.75,related:['Grids','Hierarchy']},
-      {id:'c7',label:'Hierarchy',subjectId:'tip',mastery:.65,related:['Composition','Scale']},
-      {id:'c8',label:'Module',subjectId:'mor',mastery:.45,related:['Volume','Grids']},
-    ],
-    caps:[
-      {id:'cap1',text:'Ask in Design 3 whether the project is solo or in groups',subjectId:'dis',at:Date.now()-36e5},
-      {id:'cap2',text:'Idea: use a 4-column grid for the zine',subjectId:'tip',at:Date.now()-72e5},
-    ],
-  };
+/* ── starts empty: you add your own courses ── */
+const PAL=['#B8A2F2','#F4B8CF','#F4D76C','#BFD8B8','#A9CFE0','#E6DDFB','#F9DCE7','#B3ADB6'];
+const emptyData=()=>({subjects:[],tasks:[],exams:[],concepts:[],caps:[]});
+/* ids of the sample term that earlier versions started with */
+const OLD_SAMPLE={subjects:['dis','tip','mor','his','tec'],tasks:['t1','t2','t3','t4','t5','t6','t7','t8','t9','t10'],exams:['e1','e2'],concepts:['c1','c2','c3','c4','c5','c6','c7','c8'],caps:['cap1','cap2']};
+function migrate(d){
+  if(!d||typeof d!=='object') return null;
+  if(d.v===2) return d;
+  if(d.v!==1) return null;
+  const n={...emptyData(),...d,v:2};
+  n.tasks=(n.tasks||[]).filter(t=>!OLD_SAMPLE.tasks.includes(t.id));
+  n.exams=(n.exams||[]).filter(e=>!OLD_SAMPLE.exams.includes(e.id));
+  n.caps=(n.caps||[]).filter(c=>!OLD_SAMPLE.caps.includes(c.id));
+  const used=new Set([...n.tasks.map(t=>t.subjectId),...n.exams.map(e=>e.subjectId),...n.caps.map(c=>c.subjectId)]);
+  n.subjects=(n.subjects||[]).filter(x=>!OLD_SAMPLE.subjects.includes(x.id)||used.has(x.id));
+  const left=new Set(n.subjects.map(x=>x.id));
+  n.concepts=(n.concepts||[]).filter(c=>!OLD_SAMPLE.concepts.includes(c.id)&&left.has(c.subjectId));
+  n.caps=n.caps.map(c=>c.subjectId&&!left.has(c.subjectId)?{...c,subjectId:null}:c);
+  if(!n.subjects.length&&!n.tasks.length&&!n.exams.length&&!n.caps.length) n.onbDone=false; // nothing of yours left: set up your courses
+  n.savedAt=Date.now();
+  return n;
 }
-function fresh(){ return {v:1,userName:'',onbDone:false,...seed(),savedAt:0}; }
+function fresh(){ return {v:2,userName:'',onbDone:false,...emptyData(),savedAt:0}; }
 
 /* ── state ── */
 let D;           // persisted data
 const U={        // interface state (not saved)
   screen:'inicio', matFilter:'todas', selDay:0, burstId:null, litConcept:null, mapView:'cloud',
-  onbStep:0, nameDraft:'', onbPicks:SEED_SUBJECTS.map(s=>s.id),
+  onbStep:0, nameDraft:'', onbCourses:[], courseDraft:'',
   createOpen:false, captureOpen:false, profileOpen:false, sheetOpen:false, sheetType:'tarea',
   subjectId:null, conceptId:null, capText:'', capSubject:null, toast:null, undo:null, confirmReset:false,
   form:null, keep:new Set(),
@@ -88,8 +66,8 @@ const U={        // interface state (not saved)
 const anim=new Set(['screen']);
 
 function loadLocal(){ try{ const s=localStorage.getItem(KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
-D=loadLocal()||fresh();
-if(!D.onbDone){ U.nameDraft=D.userName||''; }
+{ const raw=loadLocal(), m=migrate(raw); D=m||fresh(); if(m&&m!==raw) try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){} }
+if(!D.onbDone){ U.nameDraft=D.userName||''; if(D.userName) U.onbStep=3; }
 
 let dbRef=null, dbTimer=null;
 function persist(){
@@ -98,6 +76,13 @@ function persist(){
   if(dbRef){ clearTimeout(dbTimer); dbTimer=setTimeout(()=>{ dbRef.set(JSON.parse(JSON.stringify(D))).catch(()=>{}); },700); }
 }
 
+function takeRemote(remote,ref){
+  const r=JSON.parse(JSON.stringify(remote)), m=migrate(r); if(!m) return;
+  D=m; try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){}
+  if(m.v!==remote.v) ref.set(JSON.parse(JSON.stringify(D))).catch(()=>{});
+  if(!D.onbDone){ U.nameDraft=D.userName||''; if(D.userName) U.onbStep=3; }
+  render();
+}
 /* Inside Claude: keep a private copy in the artifact's database so it survives on every device you sign in on. */
 (async()=>{
   try{
@@ -112,11 +97,9 @@ function persist(){
       const remote=snap.exists?snap.data():null;
       if(!dbRef){
         dbRef=ref;
-        if(remote&&remote.v===1&&(remote.savedAt||0)>(D.savedAt||0)){ D=JSON.parse(JSON.stringify(remote)); try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){} render(); }
+        if(remote&&(remote.v===1||remote.v===2)&&(remote.savedAt||0)>(D.savedAt||0)) takeRemote(remote,ref);
         else if(D.savedAt) ref.set(JSON.parse(JSON.stringify(D))).catch(()=>{});
-      } else if(remote&&remote.v===1&&(remote.savedAt||0)>(D.savedAt||0)){
-        D=JSON.parse(JSON.stringify(remote)); try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){} render();
-      }
+      } else if(remote&&(remote.v===1||remote.v===2)&&(remote.savedAt||0)>(D.savedAt||0)) takeRemote(remote,ref);
     },()=>{});
   }catch(e){}
 })();
@@ -228,25 +211,29 @@ function sendCapture(){
   D.caps.unshift({id:uid('cap'),text:txt,subjectId:U.capSubject,at:Date.now()});
   U.capText=''; U.capSubject=null; anim.add('cap0'); persist(); toast('Saved.');
 }
-function finishOnboarding(){
-  const name=U.nameDraft.trim(); if(!name||!U.onbPicks.length) return;
-  const keep=id=>U.onbPicks.includes(id); const s=seed();
-  D={...D,v:1,onbDone:true,userName:name,
-    subjects:s.subjects.filter(x=>keep(x.id)),tasks:s.tasks.filter(t=>keep(t.subjectId)),
-    exams:s.exams.filter(e=>keep(e.subjectId)),concepts:s.concepts.filter(c=>keep(c.subjectId)),
-    caps:s.caps.filter(c=>keep(c.subjectId))};
-  U.onbStep=0; U.screen='inicio'; U.selDay=0; anim.add('screen'); persist();
-  toast(`Welcome, ${name}. Your map is ready.`);
+function shortOf(nm){ const w=nm.trim().split(/\s+/); return w.length>1?(w[0][0]+w[w.length-1][0]).toUpperCase():nm.trim().slice(0,2); }
+function onbAddCourse(){
+  const nm=U.courseDraft.trim(); if(!nm) return false;
+  const all=[...D.subjects.map(x=>x.name),...U.onbCourses.map(x=>x.name)].map(x=>x.toLowerCase());
+  if(!all.includes(nm.toLowerCase())) U.onbCourses.push({name:nm,color:PAL[(D.subjects.length+U.onbCourses.length)%PAL.length]});
+  U.courseDraft='';
 }
-function resetDemo(){
-  const name=D.userName; D={...fresh(),userName:name,onbDone:true};
-  Object.assign(U,{screen:'inicio',selDay:0,matFilter:'todas',profileOpen:false,confirmReset:false,subjectId:null,conceptId:null});
-  anim.add('screen'); persist(); toast('Demo data restored.');
+function finishOnboarding(){
+  const name=U.nameDraft.trim(); if(!name) return;
+  if(U.courseDraft.trim()) onbAddCourse();
+  const subjects=[...D.subjects], concepts=[...D.concepts];
+  U.onbCourses.forEach(c=>{ const id=uid('sj'); subjects.push({id,name:c.name,short:shortOf(c.name),color:c.color,mastery:0});
+    concepts.push({id:uid('c'),label:c.name,subjectId:id,mastery:0,related:[]}); });
+  const added=U.onbCourses.length;
+  D={...D,v:2,onbDone:true,userName:name,subjects,concepts};
+  U.onbStep=0; U.onbCourses=[]; U.courseDraft=''; U.screen='inicio'; U.selDay=0; anim.add('screen'); persist();
+  toast(added||D.subjects.length?`Welcome, ${name}. Your term is ready.`:`Welcome, ${name}. Add your first course with +.`);
 }
 function clearAll(){
-  const name=D.userName; D={...fresh(),userName:name,onbDone:true,subjects:[],tasks:[],exams:[],concepts:[],caps:[]};
-  Object.assign(U,{screen:'inicio',selDay:0,profileOpen:false,confirmReset:false});
-  anim.add('screen'); persist(); toast('Starting fresh. Add your first course with +.');
+  const name=D.userName; D={...fresh(),userName:name,onbDone:false};
+  Object.assign(U,{screen:'inicio',selDay:0,matFilter:'todas',profileOpen:false,confirmReset:false,subjectId:null,conceptId:null,
+    onbStep:3,nameDraft:name||'',onbCourses:[],courseDraft:''});
+  anim.add('onb'); persist(); toast('Everything cleared.');
 }
 
 /* ══════════ VIEWS ══════════ */
@@ -287,6 +274,9 @@ function heroData(){
     return mk({bg:LILAC,fg:INK,fgSoft:'rgba(23,21,25,.66)',orbit:'rgba(23,21,25,.18)',dot:'rgba(23,21,25,.5)',
       kicker:d===0?'Exam · today':`Exam · in ${d} ${d===1?'day':'days'}`,title:exam.title,subjectName:s.name,capBg:'rgba(23,21,25,.14)',capFg:INK,
       btnBg:INK,btnFg:SURF,cta:'Prep for it',metaRight:`${pct(exam.studied)} reviewed`,sid:s.id}); }
+  if(!D.subjects.length) return mk({bg:LILAC,fg:INK,fgSoft:'rgba(23,21,25,.66)',orbit:'rgba(23,21,25,.18)',dot:'rgba(23,21,25,.5)',
+      kicker:'Getting started',title:'Add your first course',subjectName:'Your term',capBg:'rgba(23,21,25,.14)',capFg:INK,
+      btnBg:INK,btnFg:SURF,cta:'Add a course',metaRight:'Then add tasks and exams to it',act:'newCourse'});
   const first=D.tasks.find(t=>!t.done&&subj(t.subjectId));
   if(allDone||!first) return mk({bg:GREEN,fg:INK,fgSoft:'rgba(23,21,25,.66)',orbit:'rgba(23,21,25,.16)',dot:'rgba(23,21,25,.5)',
       kicker:'All quiet',title:'You’re all caught up',subjectName:'Nothing urgent',capBg:'rgba(23,21,25,.12)',capFg:INK,hasCta:false});
@@ -332,7 +322,7 @@ function vHome(){
       <div class="disp" style="font-size:calc(36px * .94);line-height:1.08">Hi, ${h(D.userName||'there')}</div>
       <div style="font-size:15px;color:var(--gray);margin-top:6px">Here’s what’s on your plate today.</div>
     </div>
-    <button type="button" class="b press" ${hero.hasCta?`data-a="openSubject" data-id="${h(hero.sid)}"`:''} style="display:block;width:100%;margin-top:20px;border-radius:28px;padding:24px;position:relative;overflow:hidden;background:${hero.bg};color:${hero.fg};box-shadow:0 12px 30px ${hero.shadow}">
+    <button type="button" class="b press" ${hero.hasCta?(hero.act?`data-a="${hero.act}"`:`data-a="openSubject" data-id="${h(hero.sid)}"`):''} style="display:block;width:100%;margin-top:20px;border-radius:28px;padding:24px;position:relative;overflow:hidden;background:${hero.bg};color:${hero.fg};box-shadow:0 12px 30px ${hero.shadow}">
       <div aria-hidden="true" style="position:absolute;right:-26px;top:-30px;width:120px;height:120px;border-radius:999px;border:2px solid ${hero.orbit};opacity:.5"></div>
       <div aria-hidden="true" style="position:absolute;right:14px;top:26px;width:9px;height:9px;border-radius:999px;background:${hero.dot}"></div>
       <div style="position:relative">
@@ -683,10 +673,9 @@ function vProfile(){
       </ol>
     </div>
     ${row('replay','Replay the intro','See the welcome steps again.')}
-    ${U.confirmReset?`<div style="background:var(--lpink);border-radius:20px;padding:16px;margin-bottom:10px"><div style="font-size:15px;font-weight:700">Replace everything with the demo term?</div><div style="font-size:13px;color:rgba(23,21,25,.7);margin-top:4px">Your own tasks, courses and notes will be replaced.</div>
-      <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="b" data-a="resetYes" style="flex:1;height:44px;border-radius:14px;background:var(--wblack);color:var(--wwhite);text-align:center;font-weight:800">Restore demo</button><button type="button" class="b" data-a="resetNo" style="flex:1;height:44px;border-radius:14px;background:#fff;text-align:center;font-weight:700">Keep mine</button></div></div>`
-      :row('resetAsk','Reset demo data','Go back to the sample term for testing.')}
-    ${row('clearAll','Start with an empty term','Remove the sample courses and add your own.',true)}
+    ${U.confirmReset?`<div style="background:var(--lpink);border-radius:20px;padding:16px;margin-bottom:10px"><div style="font-size:15px;font-weight:700">Delete everything and start over?</div><div style="font-size:13px;color:rgba(23,21,25,.7);margin-top:4px">Your courses, tasks, exams and notes will be removed. This can’t be undone.</div>
+      <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="b" data-a="resetYes" style="flex:1;height:44px;border-radius:14px;background:#C0605F;color:var(--wwhite);text-align:center;font-weight:800">Delete all</button><button type="button" class="b" data-a="resetNo" style="flex:1;height:44px;border-radius:14px;background:#fff;text-align:center;font-weight:700">Keep mine</button></div></div>`
+      :row('resetAsk','Start over','Delete all your courses, tasks and notes.',true)}
     <claude-share style="margin-top:6px"></claude-share>
     <div style="font-size:12px;color:var(--gray);text-align:center;margin-top:12px">Your data is saved on this device${window.claude?' and in your Claude account':''}.</div>
   </div>`;
@@ -740,7 +729,7 @@ function vOnboarding(){
       <div class="disp" style="font-size:calc(36px * .94);line-height:1.06;margin-top:10px;text-wrap:balance">Every task you finish lights up a concept.</div>
       <div style="font-size:16px;line-height:1.5;color:rgba(250,247,242,.74);margin-top:12px;text-wrap:pretty">Andrómeda maps what you’re learning and how it connects across courses, so you see what you’ve got and what needs a review.</div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:26px">${dotsRow(1)}<button type="button" data-a="onbNext" style="height:56px;padding:0 28px;border:none;border-radius:18px;background:var(--lilac);color:var(--wblack);font-size:16px;font-weight:800;cursor:pointer">Next →</button></div></div>`;
-  if(st===3){ const nameOk=U.nameDraft.trim().length>0, picksOk=U.onbPicks.length>0;
+  if(st===3){ const nameOk=U.nameDraft.trim().length>0, picksOk=true;
     body=`<form id="onbform" class="no-sb" style="position:absolute;inset:0;overflow-y:auto;padding:calc(var(--st) + 10px) 24px calc(24px + var(--sb));display:flex;flex-direction:column;color:var(--wblack);animation:a-rise .45s cubic-bezier(.2,.7,.2,1);margin:0">
       <div style="display:flex;align-items:center;justify-content:space-between;margin:0 -10px">
         <button type="button" class="b" data-a="onbBack" style="display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 8px;font-size:15px;font-weight:700;color:var(--gray)">${BACK}Back</button>
@@ -749,12 +738,14 @@ function vOnboarding(){
       <div class="disp" style="font-size:calc(36px * .94);line-height:1.06;margin-top:10px">Let’s set up your term.</div>
       <label style="display:block;margin-top:26px"><div style="font-size:13px;font-weight:700;color:var(--gray);margin:0 2px 8px">What should we call you?</div>
         <div class="field"><input id="onbName" data-in="nameDraft" value="${h(U.nameDraft)}" autocomplete="given-name" enterkeyhint="done" placeholder="Your name"></div></label>
-      <div style="font-size:13px;font-weight:700;color:var(--gray);margin:24px 2px 10px">What are you taking this term?</div>
-      <div style="display:flex;flex-wrap:wrap;gap:9px">${SEED_SUBJECTS.map(s=>{const on=U.onbPicks.includes(s.id);return `<button type="button" class="b" data-a="onbPick" data-id="${s.id}" aria-pressed="${on}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 15px;border-radius:999px;background:${on?rgba(s.color,.55):'#fff'};border:${on?'2px solid '+s.color:'1px solid var(--border)'};font-size:14.5px;font-weight:700;transition:all .18s"><span style="width:8px;height:8px;border-radius:999px;background:${s.color}"></span>${s.name}${on?CHECK(13):''}</button>`;}).join('')}</div>
-      <div style="font-size:13px;color:var(--gray);margin:12px 2px 0">These come with sample tasks so you can try things out. You can add, remove or reset courses anytime.</div>
+      <label for="onbCourse" style="display:block;font-size:13px;font-weight:700;color:var(--gray);margin:24px 2px 8px">What are you taking this term?</label>
+      <div style="display:flex;gap:8px"><div class="field" style="flex:1"><input id="onbCourse" data-in="courseDraft" value="${h(U.courseDraft)}" autocomplete="off" enterkeyhint="enter" placeholder="Course name, e.g. Typography 2"></div>
+        <button type="button" class="b" data-a="onbAddCourse" style="flex:0 0 auto;height:52px;padding:0 18px;border-radius:16px;background:var(--wblack);color:var(--wwhite);font-size:15px;font-weight:800">Add</button></div>
+      ${U.onbCourses.length?`<div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:14px">${U.onbCourses.map((c,i)=>`<span style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 15px;border-radius:999px;background:${rgba(c.color,.55)};border:2px solid ${c.color};font-size:14.5px;font-weight:700"><span style="width:8px;height:8px;border-radius:999px;background:${c.color}"></span>${h(c.name)}<button type="button" class="b" data-a="onbRmCourse" data-i="${i}" aria-label="Remove ${h(c.name)}" style="width:32px;height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center">${XICON()}</button></span>`).join('')}</div>`:''}
+      <div style="font-size:13px;color:var(--gray);margin:12px 2px 0">${D.subjects.length?`You already have ${D.subjects.length} ${D.subjects.length===1?'course':'courses'}. Add more here, or later with +.`:'Add as many as you like. You can also skip this and add them later with +.'}</div>
       <div style="flex:1;min-height:24px"></div>
       <button type="button" data-a="onbFinish" id="onbFinish" aria-disabled="${!(nameOk&&picksOk)}" class="big-btn" style="background:var(--wblack);color:var(--wwhite);opacity:${nameOk&&picksOk?1:.4}">Build my Andrómeda</button>
-      <div id="onbHint" style="text-align:center;font-size:12.5px;color:var(--gray);margin-top:10px;min-height:18px">${!nameOk?'Add your name to continue.':!picksOk?'Pick at least one course.':''}</div></form>`; }
+      <div id="onbHint" style="text-align:center;font-size:12.5px;color:var(--gray);margin-top:10px;min-height:18px">${!nameOk?'Add your name to continue.':''}</div></form>`; }
   return `<div role="dialog" aria-label="Welcome to Andrómeda" class="${a?'anim-fade':''}" style="position:absolute;inset:0;z-index:520;background:${dark?INK:SURF};transition:background .4s ease;overflow:hidden">${dark?glowStars:''}${body}</div>`;
 }
 
@@ -793,6 +784,7 @@ function render(){
   for(const id in scrolls){ const el=document.getElementById(id); if(el) el.scrollTop=scrolls[id]; }
   const cs=document.getElementById('capscr'); if(cs&&anim.has('cap0')) cs.scrollTop=0;
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus({preventScroll:true}); if(sel&&el.setSelectionRange) try{el.setSelectionRange(sel[0],sel[1]);}catch(e){} } }
+  if(U.focus){ const el=document.getElementById(U.focus); U.focus=null; if(el) el.focus({preventScroll:true}); }
   anim.clear();
 }
 
@@ -806,26 +798,29 @@ function soft(){
     if(det){ const dc=U.form.subjectId?conceptFor(U.form.subjectId):null; det.style.display=(dc&&U.form.title.trim().length>3)?'flex':'none'; }
   }
   const cs=document.getElementById('capSend'); if(cs) cs.style.opacity=U.capText.trim()?1:.5;
-  if(!D.onbDone&&U.onbStep===3){ const nameOk=U.nameDraft.trim().length>0, picksOk=U.onbPicks.length>0;
+  if(!D.onbDone&&U.onbStep===3){ const nameOk=U.nameDraft.trim().length>0;
     const f=document.getElementById('onbFinish'), hn=document.getElementById('onbHint');
-    if(f){f.style.opacity=nameOk&&picksOk?1:.4;f.setAttribute('aria-disabled',!(nameOk&&picksOk));}
-    if(hn) hn.textContent=!nameOk?'Add your name to continue.':!picksOk?'Pick at least one course.':''; }
+    if(f){f.style.opacity=nameOk?1:.4;f.setAttribute('aria-disabled',!nameOk);}
+    if(hn) hn.textContent=!nameOk?'Add your name to continue.':''; }
 }
 
 app.addEventListener('input',e=>{
   const k=e.target.dataset&&e.target.dataset.in; if(!k) return;
   const v=e.target.value;
-  if(k==='capText') U.capText=v; else if(k==='nameDraft') U.nameDraft=v; else if(U.form) U.form[k]=v;
+  if(k==='capText') U.capText=v; else if(k==='nameDraft') U.nameDraft=v; else if(k==='courseDraft') U.courseDraft=v; else if(U.form) U.form[k]=v;
   soft();
 });
 app.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='capform'){ sendCapture(); render(); }
   else if(e.target.id==='sheetform'){ if(document.activeElement&&document.activeElement.id==='fTopic'){ addTopic(); render(); } else if(canSave()){ save(); render(); } else document.activeElement&&document.activeElement.blur(); }
-  else if(e.target.id==='onbform'){ if(U.nameDraft.trim()&&U.onbPicks.length){ finishOnboarding(); render(); } else document.activeElement&&document.activeElement.blur(); }
+  else if(e.target.id==='onbform'){ const ae=document.activeElement;
+    if(ae&&ae.id==='onbCourse'){ if(U.courseDraft.trim()){ onbAddCourse(); render(); } else ae.blur(); }
+    else if(U.nameDraft.trim()){ finishOnboarding(); render(); } else ae&&ae.blur(); }
 });
 app.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='fTopic'){ e.preventDefault(); addTopic(); render(); return; }
+  if(e.key==='Enter'&&e.target.id==='onbCourse'){ e.preventDefault(); if(U.courseDraft.trim()){ onbAddCourse(); render(); } return; }
   if(e.key==='Escape'){ if(U.sheetOpen)U.sheetOpen=false; else if(U.conceptId)U.conceptId=null; else if(U.subjectId)U.subjectId=null; else if(U.captureOpen)U.captureOpen=false; else if(U.createOpen)U.createOpen=false; else if(U.profileOpen)U.profileOpen=false; else return; render(); }
 });
 
@@ -867,17 +862,17 @@ const ACT={
   undo:()=>{ const f=U.undo; U.undo=null; U.toast=null; clearTimeout(tt); f&&f(); },
   profile:()=>{U.profileOpen=true; U.confirmReset=false; anim.add('profile');},
   closeProfile:()=>{U.profileOpen=false;},
-  replay:()=>{U.profileOpen=false; D.onbDone=false; U.onbStep=0; U.nameDraft=D.userName; U.onbPicks=SEED_SUBJECTS.map(s=>s.id); anim.add('onb');},
+  replay:()=>{U.profileOpen=false; D.onbDone=false; U.onbStep=0; U.nameDraft=D.userName; U.onbCourses=[]; U.courseDraft=''; anim.add('onb');},
   resetAsk:()=>{U.confirmReset=true;},
   resetNo:()=>{U.confirmReset=false;},
-  resetYes:()=>resetDemo(),
-  clearAll:()=>clearAll(),
+  resetYes:()=>clearAll(),
   onbNext:()=>{U.onbStep=Math.min(3,U.onbStep+1);},
   onbBack:()=>{U.onbStep=Math.max(0,U.onbStep-1);},
   onbSetup:()=>{U.onbStep=3;},
   onbSkip:()=>{ if(!D.userName) D.userName='there'; D.onbDone=true; U.onbStep=0; anim.add('screen'); persist(); },
-  onbPick:el=>{const id=el.dataset.id; U.onbPicks=U.onbPicks.includes(id)?U.onbPicks.filter(x=>x!==id):[...U.onbPicks,id];},
-  onbFinish:()=>{ if(!(U.nameDraft.trim()&&U.onbPicks.length)) return false; finishOnboarding(); },
+  onbAddCourse:()=>{ onbAddCourse(); U.focus='onbCourse'; },
+  onbRmCourse:el=>{U.onbCourses.splice(+el.dataset.i,1);},
+  onbFinish:()=>{ if(!U.nameDraft.trim()) return false; finishOnboarding(); },
 };
 app.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]'); if(!el||!app.contains(el)) return;
